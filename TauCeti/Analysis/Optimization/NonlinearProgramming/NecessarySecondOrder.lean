@@ -98,11 +98,15 @@ theorem mem_posTangentConeAt_feasibleSet_inter_of_licq [Finite ι] [Finite κ]
     · exact hyg ⟨i, hi⟩
   -- The derivatives of the reduced equality constraints form a subfamily of the LICQ family.
   have hli : LinearIndependent ℝ fun k ↦ fderiv ℝ (h' k) x := by
-    have hinj : Function.Injective (Sum.map
-        (Subtype.impEmbedding P (fun i ↦ g i x = 0) fun _ hi ↦ hi.1) (id : κ → κ)) :=
+    let e := Sum.map (Subtype.impEmbedding P (fun i ↦ g i x = 0) fun _ hi ↦ hi.1) (id : κ → κ)
+    have hinj : Function.Injective e :=
       Sum.map_injective.2 ⟨Function.Embedding.injective _, Function.injective_id⟩
-    convert (licq_iff.1 hlicq).comp _ hinj with k
-    rcases k with i | j <;> simp [h']
+    have hfam : (fun k ↦ fderiv ℝ (h' k) x) =
+        Sum.elim (fun i : {i // g i x = 0} ↦ fderiv ℝ (g i) x) (fun j ↦ fderiv ℝ (h j) x) ∘ e := by
+      funext k
+      rcases k with i | j <;> rfl
+    rw [hfam]
+    exact (licq_iff.1 hlicq).comp e hinj
   refine posTangentConeAt_mono hsub (mem_posTangentConeAt_feasibleSet_of_fderiv_lt
     (mem_feasibleSet.2 ⟨fun i ↦ hxg i, Sum.forall.2 ⟨fun i ↦ i.property.1, hxh⟩⟩)
     (fun i ↦ hgc i) (Sum.forall.2 ⟨fun i ↦ hg i i.property.1, hh⟩) hli (fun i hi ↦ ?_)

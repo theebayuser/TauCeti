@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.LocalExtr.SecondOrder
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -266,23 +267,9 @@ is nonnegative. If the first derivative is not differentiable at `x`, the Hessia
 Mathlib's convention for the totalized derivative. -/
 theorem fderiv_fderiv_self_nonneg_of_isLocalMin
     (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (hmin : IsLocalMin f x)
-    (w : E) : 0 ≤ fderiv ℝ (fderiv ℝ f) x w w := by
-  by_cases hD : DifferentiableAt ℝ (fderiv ℝ f) x
-  · let a : ℝ → E := fun t ↦ x + t • w
-    have ha (t : ℝ) : HasDerivAt a w t := by
-      simpa only [a, id_eq, one_smul] using ((hasDerivAt_id t).smul_const w).const_add x
-    have ha0 : a 0 = x := by simp only [a, zero_smul, add_zero]
-    have hsecond : deriv (deriv (f ∘ a)) 0 = fderiv ℝ (fderiv ℝ f) x w w := by
-      simpa only [a, Function.comp_def, zero_smul, add_zero] using
-        (DifferentiableAt.hasDerivAt_deriv_comp_add_smul
-          (x := x) (t := (0 : ℝ)) (y := w) (by simpa using hD)
-          (by simpa using hf)).deriv
-    have hminA : IsLocalMin f (a 0) := ha0.symm ▸ hmin
-    have hc : ContinuousAt f (a 0) := ha0.symm ▸ hf.self_of_nhds.continuousAt
-    have h := deriv_deriv_nonneg_of_isLocalMin (hc.comp (ha 0).continuousAt)
-      (hminA.comp_continuous (ha 0).continuousAt)
-    rwa [hsecond] at h
-  · simp [fderiv_zero_of_not_differentiableAt hD]
+    (w : E) : 0 ≤ fderiv ℝ (fderiv ℝ f) x w w :=
+  (isLocalMinOn_univ_iff.2 hmin).fderiv_fderiv_self_nonneg_of_mem_posTangentConeAt hf
+    hmin.fderiv_eq_zero (by simp only [posTangentConeAt_univ, Set.mem_univ])
 
 /-- At a local maximum of a function differentiable near `x`, every diagonal Hessian entry
 is nonpositive. -/

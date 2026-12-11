@@ -92,6 +92,22 @@ theorem classMean_eq_inv_smul_sum (z : κ → E × Bool) (b : Bool) :
   rw [classMean_def, finiteMean_eq_inv_smul_sum, Fintype.card_subtype, classCount_def,
     Finset.sum_subtype (p := fun i ↦ (z i).2 = b) _ (fun i ↦ by simp) (fun i ↦ (z i).1)]
 
+/-- Every sample point has one of the two labels: `n₁ + n₀ = n`. -/
+theorem classCount_true_add_classCount_false {X : Type*} (z : κ → X × Bool) :
+    classCount z true + classCount z false = Fintype.card κ := by
+  simpa [classCount_def] using
+    Finset.card_filter_add_card_filter_not (s := univ) (fun i ↦ (z i).2 = true)
+
+/-- The points with label `b` sum to `classCount z b` times their mean. -/
+theorem sum_subtype_eq_classCount_smul_classMean (z : κ → E × Bool) (b : Bool) :
+    ∑ i : {i // (z i).2 = b}, (z i).1 = (classCount z b : ℝ) • classMean z b := by
+  rw [classMean_def, sum_eq_card_smul_finiteMean (R := ℝ), Fintype.card_subtype, classCount_def]
+
+/-- The deviations of the points with label `b` from their mean sum to `0`. -/
+theorem sum_subtype_sub_classMean (z : κ → E × Bool) (b : Bool) :
+    ∑ i : {i // (z i).2 = b}, ((z i).1 - classMean z b) = 0 :=
+  sum_sub_finiteMean _
+
 end ClassMean
 
 variable {ι : Type*}
@@ -115,6 +131,14 @@ theorem posSemidef_withinClassScatter (z : κ → EuclideanSpace ℝ ι × Bool)
     simpa using posSemidef_vecMulVec_self_star ((z i).1 - classMean z (z i).2).ofLp
 
 variable [Fintype ι] [DecidableEq ι]
+
+/-- The bilinear form of the within-class scatter matrix:
+`⟪v, S_W w⟫ = ∑ᵢ ⟪v, xᵢ - m_{yᵢ}⟫ ⟪w, xᵢ - m_{yᵢ}⟫`. -/
+theorem inner_withinClassScatter (z : κ → EuclideanSpace ℝ ι × Bool) (v w : EuclideanSpace ℝ ι) :
+    ⟪v, (withinClassScatter z).toEuclideanLin w⟫ =
+      ∑ i, ⟪v, (z i).1 - classMean z (z i).2⟫ * ⟪w, (z i).1 - classMean z (z i).2⟫ := by
+  simp [withinClassScatter_def, EuclideanSpace.inner_eq_star_dotProduct, vecMulVec_mulVec,
+    dotProduct_sum, dotProduct_comm]
 
 /-- Fisher's criterion `J(w) = ⟪w, m₁ - m₀⟫ ^ 2 / ⟪w, S_W w⟫` of a direction `w`, where `m₁` and
 `m₀` are the means of the classes `true` and `false` and `S_W` is the within-class scatter

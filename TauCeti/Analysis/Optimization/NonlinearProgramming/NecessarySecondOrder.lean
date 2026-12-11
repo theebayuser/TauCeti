@@ -81,6 +81,8 @@ theorem mem_posTangentConeAt_feasibleSet_inter_of_licq [Finite ι] [Finite κ]
   obtain ⟨hxg, hxh⟩ := mem_feasibleSet.1 hx
   obtain ⟨hdg, hdh⟩ := mem_linearizedCone.1 hd
   -- The reduced program: the active constraints with `fderiv ℝ (g i) x d = 0` become equalities.
+  -- The terms below use the reductions `g' i = g i`, `h' (Sum.inl i) = g i` and
+  -- `h' (Sum.inr j) = h j` of these local definitions.
   let P : ι → Prop := fun i ↦ g i x = 0 ∧ fderiv ℝ (g i) x d = 0
   let g' : {i // ¬P i} → E → ℝ := fun i ↦ g i
   let h' : {i // P i} ⊕ κ → E → ℝ := Sum.elim (fun i ↦ g i) h

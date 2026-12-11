@@ -66,14 +66,14 @@ variable {E ι κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteS
   {f : E → ℝ} {g : ι → E → ℝ} {h : κ → E → ℝ} {x d : E}
 
 /-- **Tangent directions under LICQ.** Let `x` be feasible, every inactive inequality constraint
-continuous at `x`, every active inequality constraint and every equality constraint strictly
-differentiable at `x`, and LICQ hold at `x`. Then every direction `d` of the linearized cone is
-tangent at `x` to the set of feasible points `y` with `g i y = 0` for every active `i` with
-`fderiv ℝ (g i) x d = 0`. -/
+continuous at `x`, every active inequality constraint with `fderiv ℝ (g i) x d = 0` and every
+equality constraint strictly differentiable at `x`, and LICQ hold at `x`. Then a direction `d`
+of the linearized cone is tangent at `x` to the set of feasible points `y` with `g i y = 0` for
+every active `i` with `fderiv ℝ (g i) x d = 0`. -/
 theorem mem_posTangentConeAt_feasibleSet_inter_of_licq [Finite ι] [Finite κ]
     (hx : x ∈ feasibleSet g h)
     (hgc : ∀ i, g i x ≠ 0 → ContinuousAt (g i) x)
-    (hg : ∀ i, g i x = 0 → HasStrictFDerivAt (g i) (fderiv ℝ (g i) x) x)
+    (hg : ∀ i, g i x = 0 → fderiv ℝ (g i) x d = 0 → HasStrictFDerivAt (g i) (fderiv ℝ (g i) x) x)
     (hh : ∀ j, HasStrictFDerivAt (h j) (fderiv ℝ (h j) x) x) (hlicq : LICQ g h x)
     (hd : d ∈ linearizedCone g h x) :
     d ∈ posTangentConeAt
@@ -107,11 +107,16 @@ theorem mem_posTangentConeAt_feasibleSet_inter_of_licq [Finite ι] [Finite κ]
       rcases k with i | j <;> rfl
     rw [hfam]
     exact (licq_iff.1 hlicq).comp e hinj
-  refine posTangentConeAt_mono hsub (mem_posTangentConeAt_feasibleSet_of_fderiv_lt
-    (mem_feasibleSet.2 ⟨fun i ↦ hxg i, Sum.forall.2 ⟨fun i ↦ i.property.1, hxh⟩⟩)
-    (fun i ↦ hgc i) (Sum.forall.2 ⟨fun i ↦ hg i i.property.1, hh⟩) hli (fun i hi ↦ ?_)
-    (Sum.forall.2 ⟨fun i ↦ i.property.2, hdh⟩))
-  exact (hdg i hi).lt_of_ne fun hdi ↦ i.property ⟨hi, hdi⟩
+  -- The hypotheses of the Mangasarian-Fromovitz lemma for the reduced program at `d`.
+  have hx' : x ∈ feasibleSet g' h' :=
+    mem_feasibleSet.2 ⟨fun i ↦ hxg i, Sum.forall.2 ⟨fun i ↦ i.property.1, hxh⟩⟩
+  have hh' : ∀ k, HasStrictFDerivAt (h' k) (fderiv ℝ (h' k) x) x :=
+    Sum.forall.2 ⟨fun i ↦ hg i i.property.1 i.property.2, hh⟩
+  have hdg' : ∀ i, g' i x = 0 → fderiv ℝ (g' i) x d < 0 := fun i hi ↦
+    (hdg i hi).lt_of_ne fun hdi ↦ i.property ⟨hi, hdi⟩
+  have hdh' : ∀ k, fderiv ℝ (h' k) x d = 0 := Sum.forall.2 ⟨fun i ↦ i.property.2, hdh⟩
+  exact posTangentConeAt_mono hsub
+    (mem_posTangentConeAt_feasibleSet_of_fderiv_lt hx' (fun i ↦ hgc i) hh' hli hdg' hdh')
 
 /-- **Second-order necessary condition under LICQ.** Let `x` be a local minimizer of `f` on the
 feasible set, with `f` of class `C²` at `x`, every inactive inequality constraint continuous at
@@ -154,6 +159,6 @@ theorem lagrangianHessian_nonneg_of_licq [Fintype ι] [Fintype κ] {μ : ι → 
     (hkkt.fderiv_lagrangian_eq_zero (hf.differentiableAt two_ne_zero)
       (fun i hi ↦ (hg₂ i hi).differentiableAt two_ne_zero)
       fun j hj ↦ (hh₂ j hj).differentiableAt two_ne_zero)
-    (mem_posTangentConeAt_feasibleSet_inter_of_licq hx hgc hg hh hlicq hdl)
+    (mem_posTangentConeAt_feasibleSet_inter_of_licq hx hgc (fun i hi _ ↦ hg i hi) hh hlicq hdl)
 
 end TauCeti.NonlinearProgramming

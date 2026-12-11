@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.DiscriminantAnalysis.Fisher
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Matrix.EuclideanLin.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
@@ -45,15 +46,6 @@ namespace TauCeti.Statistics.DiscriminantAnalysis
 
 variable {κ ι : Type*} [Fintype κ]
 
-/-- A sum of terms `g yᵢ * Fᵢ` regrouped by the label `yᵢ`. -/
-private theorem sum_mul_eq_sum_bool (z : κ → EuclideanSpace ℝ ι × Bool) (g : Bool → ℝ)
-    (F : κ → ℝ) :
-    ∑ i, g (z i).2 * F i = ∑ b, g b * ∑ i : {i // (z i).2 = b}, F i := by
-  rw [← Fintype.sum_fiberwise (fun i ↦ (z i).2)]
-  refine sum_congr rfl fun b _ ↦ ?_
-  rw [mul_sum]
-  exact sum_congr rfl fun i _ ↦ by rw [i.property]
-
 variable [Fintype ι]
 
 /-- The sum of `⟪d, xᵢ⟫ + d₀` over the points with label `b` is `n_b (⟪d, m_b⟫ + d₀)`. -/
@@ -76,14 +68,6 @@ private theorem sum_mul_inner_sub_classMean (z : κ → EuclideanSpace ℝ ι ×
   rw [sum_congr rfl fun i _ ↦ h i, ← mul_sum, ← inner_sum, sum_subtype_sub_classMean,
     inner_zero_right, mul_zero]
 
-omit [Fintype ι] in
-/-- The sum of all points is `n₁ m₁ + n₀ m₀`. -/
-private theorem sum_eq_classCount_smul_add (z : κ → EuclideanSpace ℝ ι × Bool) :
-    ∑ i, (z i).1 = (classCount z true : ℝ) • classMean z true +
-      (classCount z false : ℝ) • classMean z false := by
-  rw [← Fintype.sum_fiberwise (fun i ↦ (z i).2), Fintype.sum_bool,
-    sum_subtype_eq_classCount_smul_classMean, sum_subtype_eq_classCount_smul_classMean]
-
 /-- If `⟪d, xᵢ⟫ + d₀ = 0` for every sample point and `S_W` is positive definite, then `d = 0`. -/
 private theorem eq_zero_of_forall_inner_add_eq_zero (z : κ → EuclideanSpace ℝ ι × Bool)
     (hS : (withinClassScatter z).PosDef) {d : EuclideanSpace ℝ ι} {d₀ : ℝ}
@@ -100,14 +84,11 @@ private theorem eq_zero_of_forall_inner_add_eq_zero (z : κ → EuclideanSpace �
       (mul_eq_zero.mp hsum.symm).resolve_left hpos.ne'
     rw [inner_sub_right]
     linarith [h i]
-  have hzero : d.ofLp ⬝ᵥ withinClassScatter z *ᵥ d.ofLp = 0 := by
-    have h := inner_withinClassScatter z d d
-    simp only [hdev, zero_mul, sum_const_zero] at h
-    simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using h
+  have hzero := inner_withinClassScatter z d d
+  simp only [hdev, zero_mul, sum_const_zero,
+    inner_toEuclideanLin_eq_star_dotProduct_mulVec] at hzero
   by_contra hd
-  have hpos := hS.dotProduct_mulVec_pos (x := d.ofLp) (by rwa [ne_eq, WithLp.ofLp_eq_zero])
-  simp only [star_trivial] at hpos
-  exact hpos.ne' hzero
+  exact (hS.dotProduct_mulVec_pos (by rwa [ne_eq, WithLp.ofLp_eq_zero])).ne' hzero
 
 variable [DecidableEq ι]
 
@@ -141,16 +122,22 @@ private theorem sum_residual_mul_eq_zero (z : κ → EuclideanSpace ℝ ι × Bo
     simp only [inner_sub_right]
     ring
   have hdev := sum_mul_inner_sub_classMean z (fun b ↦ ⟪d, classMean z b⟫ + d₀) w
-  have hlab := sum_mul_eq_sum_bool z (fun b ↦ ⟪w, classMean z b⟫ - M - cond b (n / n₁) (-n / n₀))
-    (fun i ↦ ⟪d, (z i).1⟫ + d₀)
+  -- Regroup the terms that depend on the label by class.
+  have hlab : ∑ i, (⟪w, classMean z (z i).2⟫ - M - cond (z i).2 (n / n₁) (-n / n₀)) *
+      (⟪d, (z i).1⟫ + d₀) = ∑ b, (⟪w, classMean z b⟫ - M - cond b (n / n₁) (-n / n₀)) *
+        ∑ i : {i // (z i).2 = b}, (⟪d, (z i).1⟫ + d₀) := by
+    rw [← Fintype.sum_fiberwise (fun i ↦ (z i).2)]
+    refine sum_congr rfl fun b _ ↦ ?_
+    rw [mul_sum]
+    exact sum_congr rfl fun i _ ↦ by rw [i.property]
   rw [sum_congr rfl fun i _ ↦ hsplit i, sum_add_distrib, sum_add_distrib,
     ← inner_withinClassScatter, hw, hdev, hlab, Fintype.sum_bool, sum_subtype_inner_add,
     sum_subtype_inner_add]
   -- The mean of all points is `(n₁ m₁ + n₀ m₀) / n`.
   have hM : n * M = n₁ * ⟪w, classMean z true⟫ + n₀ * ⟪w, classMean z false⟫ := by
-    rw [hM_def, finiteMean_eq_inv_smul_sum, sum_eq_classCount_smul_add, real_inner_smul_right,
-      inner_add_right, real_inner_smul_right, real_inner_smul_right, ← hn_def,
-      mul_inv_cancel_left₀ hnpos]
+    rw [hM_def, finiteMean_eq_inv_smul_sum, sum_eq_classCount_smul_classMean_add,
+      real_inner_smul_right, inner_add_right, real_inner_smul_right, real_inner_smul_right,
+      ← hn_def, mul_inv_cancel_left₀ hnpos]
   have hn₁' : n / n₁ * n₁ = n := div_mul_cancel₀ n hn₁
   have hn₀' : n / n₀ * n₀ = n := div_mul_cancel₀ n hn₀
   simp only [real_inner_smul_right, inner_sub_right, Bool.cond_true, Bool.cond_false] at hc ⊢
@@ -210,8 +197,8 @@ theorem leastSquares_isMin_iff (z : κ → EuclideanSpace ℝ ι × Bool)
     rw [hn_def, ← classCount_true_add_classCount_false z, Nat.cast_pos]
     omega
   have hq : 0 ≤ ⟪δ, u⟫ := by
-    have := hS.inv.posSemidef.dotProduct_mulVec_nonneg δ.ofLp
-    simpa [u, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using this
+    simpa only [u, inner_toEuclideanLin_eq_star_dotProduct_mulVec] using
+      hS.inv.posSemidef.dotProduct_mulVec_nonneg δ.ofLp
   have hden : 0 < 1 + K / n * ⟪δ, u⟫ := by positivity
   -- The candidate `(c • u, -⟪c • u, m⟫)` satisfies the normal equations.
   have hSu : (withinClassScatter z).toEuclideanLin (c • u) = c • δ := by

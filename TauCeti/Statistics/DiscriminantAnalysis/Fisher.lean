@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.EuclideanLin.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
@@ -103,6 +104,13 @@ theorem sum_subtype_eq_classCount_smul_classMean (z : κ → E × Bool) (b : Boo
     ∑ i : {i // (z i).2 = b}, (z i).1 = (classCount z b : ℝ) • classMean z b := by
   rw [classMean_def, sum_eq_card_smul_finiteMean (R := ℝ), Fintype.card_subtype, classCount_def]
 
+/-- The sum of all sample points is `n₁ m₁ + n₀ m₀`. -/
+theorem sum_eq_classCount_smul_classMean_add (z : κ → E × Bool) :
+    ∑ i, (z i).1 = (classCount z true : ℝ) • classMean z true +
+      (classCount z false : ℝ) • classMean z false := by
+  rw [← Fintype.sum_fiberwise (fun i ↦ (z i).2), Fintype.sum_bool,
+    sum_subtype_eq_classCount_smul_classMean, sum_subtype_eq_classCount_smul_classMean]
+
 /-- The deviations of the points with label `b` from their mean sum to `0`. -/
 theorem sum_subtype_sub_classMean (z : κ → E × Bool) (b : Bool) :
     ∑ i : {i // (z i).2 = b}, ((z i).1 - classMean z b) = 0 :=
@@ -161,7 +169,8 @@ theorem fisherCriterion_eq_dotProduct (z : κ → EuclideanSpace ℝ ι × Bool)
     fisherCriterion z w =
       (w.ofLp ⬝ᵥ (classMean z true - classMean z false).ofLp) ^ 2 /
         (w.ofLp ⬝ᵥ withinClassScatter z *ᵥ w.ofLp) := by
-  simp [fisherCriterion_def, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  rw [fisherCriterion_def, inner_toEuclideanLin_eq_star_dotProduct_mulVec,
+    EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
 
 /-- Fisher's criterion depends only on the line of the direction:
 `J(c • w) = J(w)` for `c ≠ 0`. -/
@@ -169,11 +178,6 @@ theorem fisherCriterion_smul (z : κ → EuclideanSpace ℝ ι × Bool) {c : ℝ
     (w : EuclideanSpace ℝ ι) : fisherCriterion z (c • w) = fisherCriterion z w := by
   simp only [fisherCriterion_def, map_smul, real_inner_smul_left, real_inner_smul_right]
   rw [mul_pow, ← mul_assoc, ← sq, mul_div_mul_left _ _ (pow_ne_zero 2 hc)]
-
-/-- The value `⟪δ, S_W⁻¹ δ⟫` of Fisher's theorem in coordinates. -/
-private theorem inner_inv_toEuclideanLin_eq_dotProduct (A : Matrix ι ι ℝ)
-    (x : EuclideanSpace ℝ ι) : ⟪x, A⁻¹.toEuclideanLin x⟫ = x.ofLp ⬝ᵥ A⁻¹ *ᵥ x.ofLp := by
-  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- **Fisher's linear discriminant, the value.** If the within-class scatter matrix `S_W` is
 positive definite and `ι` is nonempty, the greatest value of Fisher's criterion over the nonzero
@@ -184,7 +188,7 @@ theorem isGreatest_fisherCriterion [Nonempty ι] (z : κ → EuclideanSpace ℝ 
       ⟪classMean z true - classMean z false,
         (withinClassScatter z)⁻¹.toEuclideanLin (classMean z true - classMean z false)⟫ := by
   have h := hS.isGreatest_sq_dotProduct_div (classMean z true - classMean z false).ofLp
-  rw [inner_inv_toEuclideanLin_eq_dotProduct]
+  rw [inner_toEuclideanLin_eq_star_dotProduct_mulVec, star_trivial]
   convert h using 1
   ext r
   simp only [Set.mem_ofPred_eq, fisherCriterion_eq_dotProduct]
@@ -205,7 +209,7 @@ theorem fisherCriterion_eq_iff (z : κ → EuclideanSpace ℝ ι × Bool)
         (withinClassScatter z)⁻¹.toEuclideanLin (classMean z true - classMean z false)⟫ ↔
       ∃ c : ℝ, c ≠ 0 ∧ w = c • (withinClassScatter z)⁻¹.toEuclideanLin
         (classMean z true - classMean z false) := by
-  rw [fisherCriterion_eq_dotProduct, inner_inv_toEuclideanLin_eq_dotProduct,
+  rw [fisherCriterion_eq_dotProduct, inner_toEuclideanLin_eq_star_dotProduct_mulVec, star_trivial,
     hS.sq_dotProduct_div_eq_dotProduct_inv_mulVec_iff (by rwa [ne_eq, WithLp.ofLp_eq_zero])
       (by rwa [ne_eq, WithLp.ofLp_eq_zero])]
   refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -38,21 +39,6 @@ open Matrix
 
 namespace Matrix.PosDef
 
-section PartialOrder
-
-variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [PartialOrder K] [StarRing K]
-  {S : Matrix n n K}
-
-/-- A positive definite matrix `S` over a field undoes its inverse: `S *ᵥ (S⁻¹ *ᵥ v) = v`. -/
-theorem mulVec_inv_mulVec (hS : S.PosDef) (v : n → K) : S *ᵥ (S⁻¹ *ᵥ v) = v := by
-  rw [mulVec_mulVec, mul_nonsing_inv S ((isUnit_iff_isUnit_det S).mp hS.isUnit), one_mulVec]
-
-/-- For a positive definite `S` and `v ≠ 0`, the vector `S⁻¹ *ᵥ v` is nonzero. -/
-theorem inv_mulVec_ne_zero (hS : S.PosDef) {v : n → K} (hv : v ≠ 0) : S⁻¹ *ᵥ v ≠ 0 :=
-  fun h ↦ hv (by rw [← hS.mulVec_inv_mulVec v, h, mulVec_zero])
-
-end PartialOrder
-
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [LinearOrder K]
   [IsStrictOrderedRing K] [StarRing K] {S : Matrix n n K}
 
@@ -64,7 +50,7 @@ theorem sq_dotProduct_le_mul_dotProduct_inv_mulVec (hS : S.PosDef) (w δ : n →
   · simp [dotProduct]
   have := hS.trivialStar
   have h := hS.star_dotProduct_mulVec_mul_le w (S⁻¹ *ᵥ δ)
-  simp only [star_trivial, mulVec_inv_mulVec hS] at h
+  simp only [star_trivial, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det S).mp hS.isUnit)] at h
   rwa [dotProduct_comm (S⁻¹ *ᵥ δ), ← sq] at h
 
 /-- **The equality case of the Cauchy-Schwarz inequality with the inverse matrix.** For a
@@ -77,8 +63,8 @@ theorem sq_dotProduct_eq_mul_dotProduct_inv_mulVec_iff (hS : S.PosDef) {δ : n �
     by_contra h
     exact hδ (funext fun i ↦ (h ⟨i⟩).elim)
   set u := S⁻¹ *ᵥ δ
-  have hSu : S *ᵥ u = δ := mulVec_inv_mulVec hS δ
-  have hu : u ≠ 0 := hS.inv_mulVec_ne_zero hδ
+  have hSu : S *ᵥ u = δ := mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det S).mp hS.isUnit) δ
+  have hu : u ≠ 0 := (hS.inv.mulVec_injective.ne_iff' (mulVec_zero _)).mpr hδ
   have := hS.trivialStar
   have hc : 0 < u ⬝ᵥ S *ᵥ u := by simpa using hS.dotProduct_mulVec_pos hu
   -- Both sides are values of the form `B (x, y) = x ⬝ᵥ S *ᵥ y` at `w` and `u`.
@@ -116,9 +102,9 @@ theorem isGreatest_sq_dotProduct_div [Nonempty n] (hS : S.PosDef) (δ : n → K)
   · rcases eq_or_ne δ 0 with rfl | hδ
     · obtain ⟨w, hw⟩ := exists_ne (0 : n → K)
       exact ⟨w, hw, by simp⟩
-    refine ⟨S⁻¹ *ᵥ δ, hS.inv_mulVec_ne_zero hδ, ?_⟩
-    rw [div_eq_iff (hpos (hS.inv_mulVec_ne_zero hδ)).ne',
-      mulVec_inv_mulVec hS, dotProduct_comm δ]
+    refine ⟨S⁻¹ *ᵥ δ, (hS.inv.mulVec_injective.ne_iff' (mulVec_zero _)).mpr hδ, ?_⟩
+    rw [div_eq_iff (hpos ((hS.inv.mulVec_injective.ne_iff' (mulVec_zero _)).mpr hδ)).ne',
+      mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det S).mp hS.isUnit), dotProduct_comm δ]
     ring
   · rintro r ⟨w, hw, rfl⟩
     rw [div_le_iff₀' (hpos hw)]
@@ -138,7 +124,8 @@ theorem sq_dotProduct_div_eq_dotProduct_inv_mulVec_iff (hS : S.PosDef) {δ : n �
   · -- At `w = 0` the quotient is `0`, below the value, and `S⁻¹ *ᵥ δ ≠ 0` has no zero multiple.
     have hq : 0 < δ ⬝ᵥ S⁻¹ *ᵥ δ := by simpa using hS.inv.dotProduct_mulVec_pos hδ
     refine ⟨fun h ↦ absurd h (by simpa using hq.ne), fun ⟨c, hc, h⟩ ↦ ?_⟩
-    exact absurd (smul_eq_zero.mp h.symm) (not_or.mpr ⟨hc, hS.inv_mulVec_ne_zero hδ⟩)
+    exact absurd (smul_eq_zero.mp h.symm)
+      (not_or.mpr ⟨hc, (hS.inv.mulVec_injective.ne_iff' (mulVec_zero _)).mpr hδ⟩)
   have hpos : 0 < w ⬝ᵥ S *ᵥ w := by simpa using hS.dotProduct_mulVec_pos hw
   rw [div_eq_iff hpos.ne', mul_comm, sq_dotProduct_eq_mul_dotProduct_inv_mulVec_iff hS hδ]
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, fun h ↦ hw (by rw [hc, h, zero_smul]), hc⟩, fun ⟨c, _, hc⟩ ↦ ⟨c, hc⟩⟩

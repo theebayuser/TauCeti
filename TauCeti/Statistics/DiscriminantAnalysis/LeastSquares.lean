@@ -8,7 +8,7 @@ module
 public import TauCeti.Statistics.DiscriminantAnalysis.Fisher
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Matrix.EuclideanLin.DotProduct
-import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Fisher's direction from least squares
@@ -204,7 +204,8 @@ theorem leastSquares_isMin_iff (z : κ → EuclideanSpace ℝ ι × Bool)
   have hSu : (withinClassScatter z).toEuclideanLin (c • u) = c • δ := by
     rw [map_smul]
     congr 1
-    exact (WithLp.ofLp_injective 2) (by simp [u, hS.mulVec_inv_mulVec])
+    exact (WithLp.ofLp_injective 2)
+      (by simp [u, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det _).mp hS.isUnit)])
   have hc : n * c + K * ⟪c • u, δ⟫ = n ^ 2 := by
     have hcd : c * (1 + K / n * ⟪δ, u⟫) = n := div_mul_cancel₀ _ hden.ne'
     have hKn : K / n * n = K := div_mul_cancel₀ _ hnpos.ne'

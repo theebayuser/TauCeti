@@ -28,7 +28,7 @@ their own means, and Fisher's criterion of a direction `w` is
 `δ δᵀ` relative to `S_W`.
 
 Fisher's theorem: if `S_W` is positive definite and `ι` is nonempty, the greatest value of `J`
-over the nonzero directions is `⟪δ, S_W⁻¹ δ⟫`; if moreover `δ ≠ 0`, a nonzero `w` attains it
+over the nonzero directions is `⟪δ, S_W⁻¹ δ⟫`; if moreover `δ ≠ 0`, a direction `w` attains it
 exactly when `w` is a nonzero multiple of `S_W⁻¹ δ`. It is the case `S = S_W` of the
 Cauchy-Schwarz inequality `(w ⬝ᵥ δ) ^ 2 ≤ (w ⬝ᵥ S *ᵥ w) * (δ ⬝ᵥ S⁻¹ *ᵥ δ)` for a positive definite
 matrix `S` (`Matrix.PosDef.isGreatest_sq_dotProduct_div`).
@@ -44,7 +44,7 @@ matrix `S` (`Matrix.PosDef.isGreatest_sq_dotProduct_div`).
 
 * `TauCeti.Statistics.DiscriminantAnalysis.isGreatest_fisherCriterion`: the greatest value of
   Fisher's criterion over the nonzero directions is `⟪δ, S_W⁻¹ δ⟫`.
-* `TauCeti.Statistics.DiscriminantAnalysis.fisherCriterion_eq_iff`: for `δ ≠ 0`, the nonzero
+* `TauCeti.Statistics.DiscriminantAnalysis.fisherCriterion_eq_iff`: for `δ ≠ 0`, the
   maximizers are the nonzero multiples of `S_W⁻¹ δ`.
 * `TauCeti.Statistics.DiscriminantAnalysis.fisherCriterion_smul`: the criterion depends only on
   the line of the direction.
@@ -200,19 +200,18 @@ theorem isGreatest_fisherCriterion [Nonempty ι] (z : κ → EuclideanSpace ℝ 
     exact ⟨WithLp.toLp 2 w, by simpa using hw, rfl⟩
 
 /-- **Fisher's linear discriminant, the maximizers.** If the within-class scatter matrix `S_W` is
-positive definite and the class means differ, `δ = m₁ - m₀ ≠ 0`, a nonzero direction `w`
+positive definite and the class means differ, `δ = m₁ - m₀ ≠ 0`, a direction `w`
 attains the greatest value `⟪δ, S_W⁻¹ δ⟫` of Fisher's criterion exactly when `w` is a nonzero
 multiple of `S_W⁻¹ δ`. -/
 theorem fisherCriterion_eq_iff (z : κ → EuclideanSpace ℝ ι × Bool)
     (hS : (withinClassScatter z).PosDef) (hδ : classMean z true - classMean z false ≠ 0)
-    {w : EuclideanSpace ℝ ι} (hw : w ≠ 0) :
+    (w : EuclideanSpace ℝ ι) :
     fisherCriterion z w = ⟪classMean z true - classMean z false,
         (withinClassScatter z)⁻¹.toEuclideanLin (classMean z true - classMean z false)⟫ ↔
       ∃ c : ℝ, c ≠ 0 ∧ w = c • (withinClassScatter z)⁻¹.toEuclideanLin
         (classMean z true - classMean z false) := by
   rw [fisherCriterion_eq_dotProduct, inner_toEuclideanLin_eq_star_dotProduct_mulVec, star_trivial,
-    hS.sq_dotProduct_div_eq_dotProduct_inv_mulVec_iff (by rwa [ne_eq, WithLp.ofLp_eq_zero])
-      (by rwa [ne_eq, WithLp.ofLp_eq_zero])]
+    hS.sq_dotProduct_div_eq_dotProduct_inv_mulVec_iff (by rwa [ne_eq, WithLp.ofLp_eq_zero])]
   refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
   rw [← (WithLp.ofLp_injective 2).eq_iff, WithLp.ofLp_smul, Matrix.ofLp_toLpLin]
 

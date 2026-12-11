@@ -125,15 +125,20 @@ theorem isGreatest_sq_dotProduct_div [Nonempty n] (hS : S.PosDef) (δ : n → K)
     exact hS.sq_dotProduct_le_mul_dotProduct_inv_mulVec w δ
 
 /-- **The maximizers of the generalised Rayleigh quotient of a rank-one matrix.** For a positive
-definite `S`, `δ ≠ 0` and `w ≠ 0`, the quotient `(w ⬝ᵥ δ) ^ 2 / (w ⬝ᵥ S *ᵥ w)` equals its
+definite `S` and `δ ≠ 0`, the quotient `(w ⬝ᵥ δ) ^ 2 / (w ⬝ᵥ S *ᵥ w)` equals its
 greatest value `δ ⬝ᵥ S⁻¹ *ᵥ δ` exactly when `w` is a nonzero multiple of `S⁻¹ *ᵥ δ`. -/
 theorem sq_dotProduct_div_eq_dotProduct_inv_mulVec_iff (hS : S.PosDef) {δ : n → K} (hδ : δ ≠ 0)
-    {w : n → K} (hw : w ≠ 0) :
+    (w : n → K) :
     (w ⬝ᵥ δ) ^ 2 / (w ⬝ᵥ S *ᵥ w) = δ ⬝ᵥ S⁻¹ *ᵥ δ ↔ ∃ c : K, c ≠ 0 ∧ w = c • (S⁻¹ *ᵥ δ) := by
   have : Nonempty n := by
     by_contra h
     exact hδ (funext fun i ↦ (h ⟨i⟩).elim)
   have := hS.trivialStar
+  rcases eq_or_ne w 0 with rfl | hw
+  · -- At `w = 0` the quotient is `0`, below the value, and `S⁻¹ *ᵥ δ ≠ 0` has no zero multiple.
+    have hq : 0 < δ ⬝ᵥ S⁻¹ *ᵥ δ := by simpa using hS.inv.dotProduct_mulVec_pos hδ
+    refine ⟨fun h ↦ absurd h (by simpa using hq.ne), fun ⟨c, hc, h⟩ ↦ ?_⟩
+    exact absurd (smul_eq_zero.mp h.symm) (not_or.mpr ⟨hc, hS.inv_mulVec_ne_zero hδ⟩)
   have hpos : 0 < w ⬝ᵥ S *ᵥ w := by simpa using hS.dotProduct_mulVec_pos hw
   rw [div_eq_iff hpos.ne', mul_comm, sq_dotProduct_eq_mul_dotProduct_inv_mulVec_iff hS hδ]
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, fun h ↦ hw (by rw [hc, h, zero_smul]), hc⟩, fun ⟨c, _, hc⟩ ↦ ⟨c, hc⟩⟩

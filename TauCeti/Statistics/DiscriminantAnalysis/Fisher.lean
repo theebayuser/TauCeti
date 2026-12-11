@@ -49,7 +49,8 @@ matrix `S` (`Matrix.PosDef.isGreatest_sq_dotProduct_div`).
 * `TauCeti.Statistics.DiscriminantAnalysis.fisherCriterion_smul`: the criterion depends only on
   the line of the direction.
 * `TauCeti.Statistics.DiscriminantAnalysis.posSemidef_withinClassScatter`: `S_W` is positive
-  semidefinite.
+  semidefinite, and `TauCeti.Statistics.DiscriminantAnalysis.inner_withinClassScatter` gives its
+  bilinear form `⟪v, S_W w⟫ = ∑ᵢ ⟪v, xᵢ - m_{yᵢ}⟫ ⟪w, xᵢ - m_{yᵢ}⟫`.
 
 ## References
 

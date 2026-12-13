@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.EuclideanLin.DotProduct
-import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
+import TauCeti.LinearAlgebra.Matrix.PosDef.InvCauchySchwarz
 
 /-!
 # Fisher's linear discriminant
@@ -75,6 +75,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 def classCount {X : Type*} (z : κ → X × Bool) (b : Bool) : ℕ :=
   #{i | (z i).2 = b}
 
+/-- Unfolding lemma for `classCount`. -/
 theorem classCount_def {X : Type*} (z : κ → X × Bool) (b : Bool) :
     classCount z b = #{i | (z i).2 = b} :=
   (rfl)
@@ -84,6 +85,7 @@ label `b`. It is `0` when no point has label `b`. -/
 noncomputable def classMean (z : κ → E × Bool) (b : Bool) : E :=
   finiteMean ℝ fun i : {i // (z i).2 = b} ↦ (z i).1
 
+/-- Unfolding lemma for `classMean`. -/
 theorem classMean_def (z : κ → E × Bool) (b : Bool) :
     classMean z b = finiteMean ℝ fun i : {i // (z i).2 = b} ↦ (z i).1 :=
   (rfl)
@@ -127,6 +129,7 @@ the two classes about their own means. -/
 noncomputable def withinClassScatter (z : κ → EuclideanSpace ℝ ι × Bool) : Matrix ι ι ℝ :=
   ∑ i, vecMulVec ((z i).1 - classMean z (z i).2).ofLp ((z i).1 - classMean z (z i).2).ofLp
 
+/-- Unfolding lemma for `withinClassScatter`. -/
 theorem withinClassScatter_def (z : κ → EuclideanSpace ℝ ι × Bool) :
     withinClassScatter z =
       ∑ i, vecMulVec ((z i).1 - classMean z (z i).2).ofLp ((z i).1 - classMean z (z i).2).ofLp :=
@@ -157,6 +160,7 @@ noncomputable def fisherCriterion (z : κ → EuclideanSpace ℝ ι × Bool) (w 
     ℝ :=
   ⟪w, classMean z true - classMean z false⟫ ^ 2 / ⟪w, (withinClassScatter z).toEuclideanLin w⟫
 
+/-- Unfolding lemma for `fisherCriterion`. -/
 theorem fisherCriterion_def (z : κ → EuclideanSpace ℝ ι × Bool) (w : EuclideanSpace ℝ ι) :
     fisherCriterion z w =
       ⟪w, classMean z true - classMean z false⟫ ^ 2 /
@@ -188,16 +192,13 @@ theorem isGreatest_fisherCriterion [Nonempty ι] (z : κ → EuclideanSpace ℝ 
     IsGreatest {r : ℝ | ∃ w : EuclideanSpace ℝ ι, w ≠ 0 ∧ fisherCriterion z w = r}
       ⟪classMean z true - classMean z false,
         (withinClassScatter z)⁻¹.toEuclideanLin (classMean z true - classMean z false)⟫ := by
-  have h := hS.isGreatest_sq_dotProduct_div (classMean z true - classMean z false).ofLp
+  obtain ⟨⟨w, hw, hwr⟩, hub⟩ :=
+    hS.isGreatest_sq_dotProduct_div (classMean z true - classMean z false).ofLp
   rw [inner_toEuclideanLin_eq_star_dotProduct_mulVec, star_trivial]
-  convert h using 1
-  ext r
-  simp only [Set.mem_ofPred_eq, fisherCriterion_eq_dotProduct]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨w.ofLp, by simpa using hw, rfl⟩
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨WithLp.toLp 2 w, by simpa using hw, rfl⟩
+  refine ⟨⟨WithLp.toLp 2 w, by simpa using hw, by rwa [fisherCriterion_eq_dotProduct]⟩, ?_⟩
+  rintro r ⟨w, hw, rfl⟩
+  rw [fisherCriterion_eq_dotProduct]
+  exact hub ⟨w.ofLp, by simpa using hw, rfl⟩
 
 /-- **Fisher's linear discriminant, the maximizers.** If the within-class scatter matrix `S_W` is
 positive definite and the class means differ, `δ = m₁ - m₀ ≠ 0`, a direction `w`

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -49,10 +48,9 @@ example : ¬IsLocalMinOn (fun y : ℝ ↦ -y ^ 2)
   have hd : (1 : ℝ) ∈ criticalCone (fun y : ℝ ↦ -y ^ 2) (fun _ : Unit ↦ fun y : ℝ ↦ -y)
       (Empty.elim : Empty → ℝ → ℝ) 0 := by
     simp [mem_criticalCone, mem_linearizedCone, hf, hg]
-  have hneg : ContDiff ℝ 1 fun y : ℝ ↦ -y := by fun_prop
   have h := lagrangianHessian_nonneg_of_licq (by simp [mem_feasibleSet]) hmin (by fun_prop)
-    (fun _ _ ↦ by fun_prop) (fun _ _ ↦ hneg.contDiffAt.hasStrictFDerivAt_fderiv one_ne_zero)
-    (fun j ↦ j.elim) (fun _ h0 ↦ (h0 rfl).elim) (fun j ↦ j.elim) hlicq hkkt hd
+    (fun _ _ ↦ by fun_prop) (fun j ↦ j.elim) (fun _ h0 ↦ (h0 rfl).elim) (fun j ↦ j.elim) hlicq
+    hkkt hd
   rw [lagrangianHessian_def, TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv,
     iteratedDeriv_fun_neg, iteratedDeriv_pow] at h
   norm_num at h
